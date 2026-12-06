@@ -21,14 +21,43 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Reject legacy VSTest package references
+        shell: bash
+        run: |
+          if git grep -inE "(^|[[:space:]])(Include|Update)[[:space:]]*=[[:space:]]*['\"](Microsoft[.]NET[.]Test[.]Sdk|xunit[.]runner[.]visualstudio|xunit[.]v3[.]mtp-off|coverlet[.]collector)['\"]" -- '*.csproj' '*.props' '*.targets'; then
+            echo "Legacy VSTest package references are not allowed in native MTP projects."
+            exit 1
+          else
+            status=$?
+            if [ "$status" -ne 1 ]; then
+              echo "Legacy VSTest package inspection failed (exit $status)."
+              exit "$status"
+            fi
+          fi
+
       - name: Restore
         run: dotnet restore CleanArchitecture.slnx
 
       - name: Build
         run: dotnet build CleanArchitecture.slnx --configuration Release --no-restore
 
-      - name: Test
-        run: dotnet test CleanArchitecture.slnx --configuration Release --no-restore --no-build
+      - name: Test Application.UnitTests
+        run: dotnet test --project tests/Application.UnitTests/Application.UnitTests.csproj --configuration Release --no-build --minimum-expected-tests 1 --results-directory TestResults/Application.UnitTests -- --report-trx --coverage --coverage-output-format cobertura
+
+      - name: Test ArchitectureTests
+        run: dotnet test --project tests/ArchitectureTests/ArchitectureTests.csproj --configuration Release --no-build --minimum-expected-tests 1 --results-directory TestResults/ArchitectureTests -- --report-trx --coverage --coverage-output-format cobertura
+
+      - name: Test IntegrationTests
+        run: dotnet test --project tests/IntegrationTests/IntegrationTests.csproj --configuration Release --no-build --minimum-expected-tests 1 --results-directory TestResults/IntegrationTests -- --report-trx --coverage --coverage-output-format cobertura
+
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Publish
         run: dotnet publish CleanArchitecture.slnx --configuration Release --no-restore --no-build
