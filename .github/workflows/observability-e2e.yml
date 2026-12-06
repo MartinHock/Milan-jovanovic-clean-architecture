@@ -20,10 +20,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Setup .NET 10
+      - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '10.x'
+          global-json-file: global.json
 
       - name: Restore integration tests
         run: dotnet restore tests/IntegrationTests/IntegrationTests.csproj
@@ -52,7 +52,16 @@ jobs:
         env:
           RUN_OBSERVABILITY_TESTS: '1'
           OBSERVABILITY_API_URL: http://127.0.0.1:5500
-        run: dotnet test tests/IntegrationTests/IntegrationTests.csproj --configuration Release --no-restore --no-build
+        run: dotnet test --project tests/IntegrationTests/IntegrationTests.csproj --configuration Release --no-build --minimum-expected-tests 1 --results-directory TestResults/ObservabilityE2E -- --report-trx
+
+      - name: Upload E2E test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: observability-e2e-results
+          path: TestResults/ObservabilityE2E/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Show container logs on failure
         if: failure()

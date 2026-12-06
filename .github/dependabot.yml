@@ -10,16 +10,15 @@ updates:
         patterns:
           - "Microsoft.*"
         exclude-patterns:
-          - "Microsoft.NET.Test.Sdk"
+          - "Microsoft.Testing.*"
         update-types:
           - "minor"
           - "patch"
 
       test-packages:
         patterns:
-          - "Microsoft.NET.Test.Sdk"
+          - "Microsoft.Testing.*"
           - "xunit*"
-          - "coverlet*"
           - "NSubstitute"
           - "Shouldly"
           - "Testcontainers.*"
@@ -33,9 +32,8 @@ updates:
           - "*"
         exclude-patterns:
           - "Microsoft.*"
-          - "Microsoft.NET.Test.Sdk"
+          - "Microsoft.Testing.*"
           - "xunit*"
-          - "coverlet*"
           - "NSubstitute"
           - "Shouldly"
           - "Testcontainers.*"
