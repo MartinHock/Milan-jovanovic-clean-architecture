@@ -1,10 +1,16 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.OpenApi;
+using Microsoft.AspNetCore.OpenApi;
 
 namespace Web.Api.Extensions;
 
 internal static class ServiceCollectionExtensions
 {
+    internal static IServiceCollection AddOpenApiWithAuth(this IServiceCollection services)
+    {
+        services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
+
+        return services;
+    }
+
     internal static IServiceCollection AddCorsInternal(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddCors(options => options.AddDefaultPolicy(policy =>
@@ -17,33 +23,4 @@ internal static class ServiceCollectionExtensions
         return services;
     }
 
-    internal static IServiceCollection AddSwaggerGenWithAuth(this IServiceCollection services)
-    {
-        services.AddSwaggerGen(static o =>
-        {
-            o.CustomSchemaIds(id => id.FullName!.Replace('+', '-'));
-
-            var securityScheme = new OpenApiSecurityScheme
-            {
-                Name = "JWT Authentication",
-                Description = "Enter your JWT token in this field",
-                In = ParameterLocation.Header,
-                Type = SecuritySchemeType.Http,
-                Scheme = JwtBearerDefaults.AuthenticationScheme,
-                BearerFormat = "JWT"
-            };
-
-            o.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, securityScheme);
-
-            o.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-            {
-                {
-                    new OpenApiSecuritySchemeReference(JwtBearerDefaults.AuthenticationScheme, document),
-                    []
-                }
-            });
-        });
-
-        return services;
-    }
 }
