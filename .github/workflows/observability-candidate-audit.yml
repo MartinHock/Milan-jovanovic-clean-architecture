@@ -18,9 +18,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p candidate-evidence
-          docker pull --platform linux/amd64 grafana/otel-lgtm:0.42.0
-          docker image inspect grafana/otel-lgtm:0.42.0 --format '{{.Id}} {{.Os}}/{{.Architecture}} {{json .RepoDigests}}' | tee candidate-evidence/image.txt
-          digest=$(docker image inspect grafana/otel-lgtm:0.42.0 --format '{{index .RepoDigests 0}}')
+          docker pull --platform linux/amd64 grafana/otel-lgtm:0.43.0
+          docker image inspect grafana/otel-lgtm:0.43.0 --format '{{.Id}} {{.Os}}/{{.Architecture}} {{json .RepoDigests}}' | tee candidate-evidence/image.txt
+          digest=$(docker image inspect grafana/otel-lgtm:0.43.0 --format '{{index .RepoDigests 0}}')
           test -n "$digest"
           echo "image=$digest" >> "$GITHUB_OUTPUT"
       - name: Scan official candidate without exemptions
