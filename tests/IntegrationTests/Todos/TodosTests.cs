@@ -11,6 +11,33 @@ public sealed class TodosTests(IntegrationTestWebAppFactory factory) : BaseInteg
     private sealed record PagedTodosDto(List<TodoDto> Items, int PageNumber, int PageSize, int TotalCount, int Page, bool HasNextPage, bool HasPreviousPage);
 
     [Fact]
+    public async Task CreateTodo_Should_RejectDuplicateIdempotencyKey()
+    {
+        (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
+        Authenticate(tokens.AccessToken);
+        string key = Guid.NewGuid().ToString();
+
+        async Task<HttpResponseMessage> SendAsync()
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "todos");
+            request.Headers.Add("Idempotency-Key", key);
+            request.Content = JsonContent.Create(new
+            {
+                userId,
+                description = "Idempotent todo",
+                labels = Array.Empty<string>(),
+                priority = 1
+            });
+            return await HttpClient.SendAsync(request, TestContext.Current.CancellationToken);
+        }
+
+        using HttpResponseMessage first = await SendAsync();
+        first.EnsureSuccessStatusCode();
+        using HttpResponseMessage second = await SendAsync();
+        second.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task GetTodos_Should_ReturnBoundedPagesWithMetadata()
     {
         (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
