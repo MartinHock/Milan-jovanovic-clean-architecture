@@ -34,6 +34,34 @@ public sealed class TodosTests(IntegrationTestWebAppFactory factory) : BaseInteg
     }
 
     [Fact]
+    public async Task CreateTodo_Should_RejectConcurrentDuplicateRequests()
+    {
+        (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
+        Authenticate(tokens.AccessToken);
+        string key = Guid.NewGuid().ToString();
+
+        async Task<HttpResponseMessage> SendAsync()
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "todos");
+            request.Headers.Add("Idempotency-Key", key);
+            request.Content = JsonContent.Create(new
+            {
+                userId,
+                description = "Concurrent todo",
+                labels = Array.Empty<string>(),
+                priority = 1
+            });
+            return await HttpClient.SendAsync(request, TestContext.Current.CancellationToken);
+        }
+
+        HttpResponseMessage[] responses = await Task.WhenAll(SendAsync(), SendAsync());
+        using HttpResponseMessage first = responses[0];
+        using HttpResponseMessage second = responses[1];
+        responses.Count(response => response.StatusCode == HttpStatusCode.OK).ShouldBe(1);
+        responses.Count(response => response.StatusCode == HttpStatusCode.Conflict).ShouldBe(1);
+    }
+
+    [Fact]
     public async Task CreateTodo_Should_RejectDuplicateIdempotencyKey()
     {
         (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
