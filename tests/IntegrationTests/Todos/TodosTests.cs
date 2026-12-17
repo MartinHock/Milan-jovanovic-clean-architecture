@@ -11,6 +11,108 @@ public sealed class TodosTests(IntegrationTestWebAppFactory factory) : BaseInteg
     private sealed record PagedTodosDto(List<TodoDto> Items, int PageNumber, int PageSize, int TotalCount, int Page, bool HasNextPage, bool HasPreviousPage);
 
     [Fact]
+    public async Task CreateTodo_Should_IsolateIdempotencyKeysByUser()
+    {
+        string key = Guid.NewGuid().ToString();
+        for (int i = 0; i < 2; i++)
+        {
+            (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
+            Authenticate(tokens.AccessToken);
+            using var request = new HttpRequestMessage(HttpMethod.Post, "todos");
+            request.Headers.Add("Idempotency-Key", key);
+            request.Content = JsonContent.Create(new
+            {
+                userId,
+                description = "User scoped todo",
+                labels = Array.Empty<string>(),
+                priority = 1
+            });
+            using HttpResponseMessage response = await HttpClient.SendAsync(
+                request, TestContext.Current.CancellationToken);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+    }
+
+    [Fact]
+    public async Task CreateTodo_Should_RejectConcurrentDuplicateRequests()
+    {
+        (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
+        Authenticate(tokens.AccessToken);
+        string key = Guid.NewGuid().ToString();
+
+        async Task<HttpResponseMessage> SendAsync()
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "todos");
+            request.Headers.Add("Idempotency-Key", key);
+            request.Content = JsonContent.Create(new
+            {
+                userId,
+                description = "Concurrent todo",
+                labels = Array.Empty<string>(),
+                priority = 1
+            });
+            return await HttpClient.SendAsync(request, TestContext.Current.CancellationToken);
+        }
+
+        HttpResponseMessage[] responses = await Task.WhenAll(SendAsync(), SendAsync());
+        using HttpResponseMessage first = responses[0];
+        using HttpResponseMessage second = responses[1];
+        responses.Count(response => response.StatusCode == HttpStatusCode.OK).ShouldBe(1);
+        responses.Count(response => response.StatusCode == HttpStatusCode.Conflict).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task CreateTodo_Should_ReserveKeyEvenWhenValidationFails()
+    {
+        (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
+        Authenticate(tokens.AccessToken);
+        string key = Guid.NewGuid().ToString();
+
+        async Task<HttpResponseMessage> SendAsync(string description)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "todos");
+            request.Headers.Add("Idempotency-Key", key);
+            request.Content = JsonContent.Create(new
+            {
+                userId, description, labels = Array.Empty<string>(), priority = 1
+            });
+            return await HttpClient.SendAsync(request, TestContext.Current.CancellationToken);
+        }
+
+        using HttpResponseMessage invalid = await SendAsync("");
+        invalid.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using HttpResponseMessage retry = await SendAsync("Valid todo");
+        retry.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task CreateTodo_Should_RejectDuplicateIdempotencyKey()
+    {
+        (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
+        Authenticate(tokens.AccessToken);
+        string key = Guid.NewGuid().ToString();
+
+        async Task<HttpResponseMessage> SendAsync()
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "todos");
+            request.Headers.Add("Idempotency-Key", key);
+            request.Content = JsonContent.Create(new
+            {
+                userId,
+                description = "Idempotent todo",
+                labels = Array.Empty<string>(),
+                priority = 1
+            });
+            return await HttpClient.SendAsync(request, TestContext.Current.CancellationToken);
+        }
+
+        using HttpResponseMessage first = await SendAsync();
+        first.EnsureSuccessStatusCode();
+        using HttpResponseMessage second = await SendAsync();
+        second.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task GetTodos_Should_ReturnBoundedPagesWithMetadata()
     {
         (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
