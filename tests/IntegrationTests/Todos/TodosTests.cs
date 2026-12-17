@@ -8,7 +8,7 @@ public sealed class TodosTests(IntegrationTestWebAppFactory factory) : BaseInteg
     private sealed record TodoDto(Guid Id, Guid UserId, string Description, bool IsCompleted);
 
 
-    private sealed record PagedTodosDto(List<TodoDto> Items, int PageNumber, int PageSize, int TotalCount);
+    private sealed record PagedTodosDto(List<TodoDto> Items, int PageNumber, int PageSize, int TotalCount, int Page, bool HasNextPage, bool HasPreviousPage);
 
     [Fact]
     public async Task GetTodos_Should_ReturnBoundedPagesWithMetadata()
@@ -34,6 +34,9 @@ public sealed class TodosTests(IntegrationTestWebAppFactory factory) : BaseInteg
 
         first.ShouldNotBeNull();
         first.PageNumber.ShouldBe(1);
+        first.Page.ShouldBe(1);
+        first.HasNextPage.ShouldBeTrue();
+        first.HasPreviousPage.ShouldBeFalse();
         first.PageSize.ShouldBe(2);
         first.TotalCount.ShouldBe(3);
         first.Items.Count.ShouldBe(2);
@@ -48,6 +51,9 @@ public sealed class TodosTests(IntegrationTestWebAppFactory factory) : BaseInteg
 
         second.ShouldNotBeNull();
         second.TotalCount.ShouldBe(3);
+        second.Page.ShouldBe(2);
+        second.HasNextPage.ShouldBeFalse();
+        second.HasPreviousPage.ShouldBeTrue();
         second.Items.Count.ShouldBe(1);
         second.Items[0].Id.ShouldNotBeOneOf(first.Items.Select(todo => todo.Id).ToArray());
     }
