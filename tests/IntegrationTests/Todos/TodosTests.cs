@@ -29,7 +29,7 @@ public sealed class TodosTests(IntegrationTestWebAppFactory factory) : BaseInteg
             });
             using HttpResponseMessage response = await HttpClient.SendAsync(
                 request, TestContext.Current.CancellationToken);
-            response.EnsureSuccessStatusCode();
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
         }
     }
 
