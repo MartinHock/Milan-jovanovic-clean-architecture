@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Authentication;
+using Application.Abstractions.Authentication;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Domain.Users;
@@ -8,17 +8,26 @@ using SharedKernel;
 namespace Application.Todos.Get;
 
 internal sealed class GetTodosQueryHandler(IApplicationDbContext context, IUserContext userContext)
-    : IQueryHandler<GetTodosQuery, List<TodoResponse>>
+    : IQueryHandler<GetTodosQuery, PagedTodosResponse>
 {
-    public async Task<Result<List<TodoResponse>>> Handle(GetTodosQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedTodosResponse>> Handle(GetTodosQuery query, CancellationToken cancellationToken)
     {
         if (query.UserId != userContext.UserId)
         {
-            return Result.Failure<List<TodoResponse>>(UserErrors.Unauthorized());
+            return Result.Failure<PagedTodosResponse>(UserErrors.Unauthorized());
         }
 
-        List<TodoResponse> todos = await context.TodoItems
-            .Where(todoItem => todoItem.UserId == query.UserId)
+        IQueryable<Domain.Todos.TodoItem> userTodos = context.TodoItems
+            .AsNoTracking()
+            .Where(todoItem => todoItem.UserId == query.UserId);
+
+        int totalCount = await userTodos.CountAsync(cancellationToken);
+
+        List<TodoResponse> todos = await userTodos
+            .OrderBy(todoItem => todoItem.CreatedAt)
+            .ThenBy(todoItem => todoItem.Id)
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
             .Select(todoItem => new TodoResponse
             {
                 Id = todoItem.Id,
@@ -32,6 +41,6 @@ internal sealed class GetTodosQueryHandler(IApplicationDbContext context, IUserC
             })
             .ToListAsync(cancellationToken);
 
-        return todos;
+        return new PagedTodosResponse(todos, query.PageNumber, query.PageSize, totalCount);
     }
 }
