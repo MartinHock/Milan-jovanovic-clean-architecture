@@ -26,7 +26,7 @@ Working conventions for this repo. Match them so generated code looks hand-writt
 Use .NET 11 as pinned in `global.json`, native xUnit v3 / Microsoft Testing Platform and Shouldly. Follow the existing CI workflow for TRX and coverage reporting.
 
 - `dotnet build CleanArchitecture.slnx`
-- `dotnet test CleanArchitecture.slnx` — integration tests use Testcontainers, so Docker must be running.
+- `dotnet test --solution CleanArchitecture.slnx` — integration tests use Testcontainers, so Docker must be running.
 - **Analyzer-strict**: `TreatWarningsAsErrors` + SonarAnalyzer. Keep code warning-clean; prefer collection expressions (`[.. x]`) and `ToUpperInvariant`.
 
 ## Skills (prefer these for common tasks)
