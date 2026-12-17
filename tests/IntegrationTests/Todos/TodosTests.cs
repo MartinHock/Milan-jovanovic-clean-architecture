@@ -62,6 +62,30 @@ public sealed class TodosTests(IntegrationTestWebAppFactory factory) : BaseInteg
     }
 
     [Fact]
+    public async Task CreateTodo_Should_ReserveKeyEvenWhenValidationFails()
+    {
+        (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
+        Authenticate(tokens.AccessToken);
+        string key = Guid.NewGuid().ToString();
+
+        async Task<HttpResponseMessage> SendAsync(string description)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "todos");
+            request.Headers.Add("Idempotency-Key", key);
+            request.Content = JsonContent.Create(new
+            {
+                userId, description, labels = Array.Empty<string>(), priority = 1
+            });
+            return await HttpClient.SendAsync(request, TestContext.Current.CancellationToken);
+        }
+
+        using HttpResponseMessage invalid = await SendAsync("");
+        invalid.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using HttpResponseMessage retry = await SendAsync("Valid todo");
+        retry.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task CreateTodo_Should_RejectDuplicateIdempotencyKey()
     {
         (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
