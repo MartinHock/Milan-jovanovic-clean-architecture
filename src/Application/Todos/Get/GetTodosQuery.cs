@@ -8,4 +8,11 @@ public sealed record PagedTodosResponse(
     List<TodoResponse> Items,
     int PageNumber,
     int PageSize,
-    int TotalCount);
+    int TotalCount)
+{
+    public int Page => PageNumber;
+
+    public bool HasNextPage => (long)PageNumber * PageSize < TotalCount;
+
+    public bool HasPreviousPage => PageNumber > 1;
+}
