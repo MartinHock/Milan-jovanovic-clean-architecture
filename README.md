@@ -6,7 +6,7 @@ This repository is **our independent adaptation and continued maintenance** of t
 
 ## Current implementation
 
-- **.NET 11**, SDK pinned through `global.json`; central package management in `Directory.Packages.props`. The EF Core and Npgsql provider versions are still on the compatible **10.x** line, not automatically EF 11.
+- **.NET 11**, SDK pinned through `global.json`; central package management in `Directory.Packages.props`. EF Core **11.0.1**, Npgsql.EntityFrameworkCore.PostgreSQL **11.0.0** and EFCore.NamingConventions **11.0.0** are centrally managed and validated by the existing build, tests and NuGet security audit.
 - **Clean Architecture** with SharedKernel, Domain, Application, Infrastructure and Web.Api; MediatR-free CQRS handlers, decorators, Minimal APIs, PostgreSQL, JWT with refresh-token rotation, permission authorization and HybridCache.
 - **OpenAPI / Swagger**, Serilog and OpenTelemetry; Grafana/Loki/Tempo/Prometheus via the existing LGTM stack. Grafana is mapped to loopback port **3300** by default. The official LGTM 0.42.0 and 0.43.0 candidates were investigated separately and **not approved for adoption**; do not infer an image security clearance from a successful application build.
 - **Native xUnit v3 / Microsoft Testing Platform**, Shouldly, architecture/unit/integration tests, PostgreSQL Testcontainers, TRX and Cobertura coverage reporting.
