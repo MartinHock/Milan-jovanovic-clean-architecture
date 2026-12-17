@@ -1,3 +1,42 @@
+# Upstream reconciliation — current result
+
+## 2026-12-17 reconciliation checkpoint
+
+PO decision: restore all original template functionality while preserving validated local improvements. The historical selective-import decision below is superseded.
+
+Reference ZIP SHA-256 B0C4B43C217E42811AFCBC14CC81BA2F17B92B2672F77A6B41EF71F29469535A was reverified on Surface. Exported main commit 5f90de5b4a1cff8aa1f12f9849b55b413f3c2830 with git archive into an isolated temporary directory and compared against the extracted original using git -c core.autocrlf=false diff --no-index --name-status. No tracked working copy changed.
+
+Path inventory: 189 original paths, zero missing; 44 modified original paths, 145 without reported differences, 10 local-only paths (199 total). These are Git diff counts, not a fresh per-file SHA-256 inventory or exhaustive behavioral proof.
+
+| Decision | Scope | Evidence |
+| --- | --- | --- |
+| ADAPT | Bounded pagination, search/sort, compatible response, stable ordering; reuse original generic PagedList | #86, #90, #97 |
+| REUSE | Login validator and original validation tests | #87, #93 |
+| ADAPT | CORS and security headers | #88 |
+| ADAPT | Built-in OpenAPI and Scalar, including launch URLs | #89, #97 |
+| ADAPT | Original HybridCache idempotency, scoped by user and operation, hashed key; one-hour rejection, not durable exactly-once or response replay | #91 |
+| REUSE | Registration event and logging-only email sender, additional unit test | #92 |
+| ADAPT | Original skills, complete index, CLAUDE guidance and Cursor consolidation | #94, #97 |
+| KEEP | .NET 11, native xUnit v3/MTP, Shouldly, CI reporting, dependency upgrades, security audit, observability and loopback bindings | Existing validated baseline |
+
+All three workflows passed for #97 before squash merge. No claim that CodeQL ran for every PR. No actual email delivery added. Remaining modified files include package/project settings, CI, Docker/observability, endpoint/validation helpers, pagination and idempotency, documentation and test-platform adaptations. Historical inventory below is retained for provenance, not current counts. Final review classification of the 44 modified original paths at 5f90de5:
+
+- ADAPT (3): .claude/skills/add-migration/SKILL.md, CLAUDE.md, README.md — SDK/tool guidance, local conventions and attribution; refresh stale README counts and native MTP solution command in this PR.
+- KEEP (5): .github/dependabot.yml, .github/workflows/build.yml, Directory.Build.props, Directory.Packages.props, docker-compose.yml — grouped updates, native MTP CI, .NET 11, security/dependency updates, loopback telemetry and Grafana port.
+- ADAPT (1): docker-compose.dcproj — final review found stale Swagger URL; restore original Scalar URL in this PR.
+- KEEP (3): src/Application/Application.csproj, src/Infrastructure/Infrastructure.csproj, src/Web.Api/Web.Api.csproj — remove redundant direct references, retain transitive functionality, security pin and Scalar.
+- ADAPT (4): src/Application/Abstractions/Pagination/PagedList.cs, src/Application/Todos/Get/GetTodosQuery.cs, src/Application/Todos/Get/GetTodosQueryHandler.cs, src/Web.Api/Endpoints/Todos/Get.cs — overflow-safe metadata, compatibility response, no tracking, stable sorting, bounds.
+- KEEP (5): src/Application/Abstractions/Behaviors/ValidationDecorator.cs, src/Application/Users/Login/LoginUserCommandValidator.cs, src/Web.Api/Extensions/MiddlewareExtensions.cs, src/Web.Api/Extensions/OpenTelemetryExtensions.cs, src/Web.Api/Extensions/ServiceCollectionExtensions.cs — equivalent syntax, formatting or comments.
+- KEEP (2): src/Web.Api/DependencyInjection.cs, src/Web.Api/Dockerfile — API explorer and .NET 11 images.
+- ADAPT (3): src/Web.Api/Endpoints/Todos/Create.cs, src/Web.Api/Extensions/EndpointExtensions.cs, src/Web.Api/Infrastructure/IdempotencyFilter.cs — direct filter registration (RETIRE redundant WithIdempotency wrapper), scoped keys and original rejection semantics.
+- ADAPT (18): all modified original test paths — three test csproj files, eight application unit-test files (CompleteTodo, CreateTodo, GetTodoById, UpdateTodo, LoginUserCommandHandler, LoginUserCommandValidator, RefreshToken, RegisterUser), ArchitectureTests/GlobalUsings.cs and Layers/LayerTests.cs, IntegrationTests/BaseIntegrationTest.cs, IntegrationTestWebAppFactory.cs, Todos/TodosTests.cs, Users/LoginValidationTests.cs and Users/UsersTests.cs. Native MTP, cancellation, Shouldly and expanded equivalent scenarios.
+
+The ten local-only paths are KEEP: .cursorrules, .github/observability-e2e.compose.yml, .github/workflows/{codeql-analysis,nuget-security-audit,observability-e2e}.yml, UPSTREAM_DELTA.md, global.json, tests/Application.UnitTests/Users/UserRegisteredDomainEventHandlerTests.cs, tests/IntegrationTests/ObservabilityIntegrationTests.cs and SecurityHeadersTests.cs.
+
+Review evidence: source and configuration diffs against extracted ZIP, original test scenario comparison and successful #97 CI. No missing paths. No exhaustive proof of all runtime behavior, no dedicated Scalar endpoint smoke test, no actual outbound email and no distributed exactly-once guarantee. Final PR validation remains required.
+
+---
+
 # Upstream delta — Milan Jovanović Clean Architecture template
 
 Status: initial verified baseline, 2026-12-13 (Europe/Berlin); documentation only. This describes **our main compared to the supplied original**, not a list of defects or an approval to change code.
