@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Messaging;
+using Application.Abstractions.Messaging;
 using Application.Todos.Get;
 using SharedKernel;
 using Web.Api.Extensions;
@@ -12,12 +12,22 @@ internal sealed class Get : IEndpoint
     {
         app.MapGet("todos", async (
             Guid userId,
-            IQueryHandler<GetTodosQuery, List<TodoResponse>> handler,
+            int? pageNumber,
+            int? pageSize,
+            IQueryHandler<GetTodosQuery, PagedTodosResponse> handler,
             CancellationToken cancellationToken) =>
         {
-            var query = new GetTodosQuery(userId);
+            int page = pageNumber ?? 1;
+            int size = pageSize ?? 10;
 
-            Result<List<TodoResponse>> result = await handler.Handle(query, cancellationToken);
+            if (page < 1 || size is < 1 or > 100 ||
+                ((long)page - 1) * size > int.MaxValue)
+            {
+                return Results.BadRequest("pageNumber must be positive, pageSize must be between 1 and 100, and the page offset must be supported.");
+            }
+
+            var query = new GetTodosQuery(userId, page, size);
+            Result<PagedTodosResponse> result = await handler.Handle(query, cancellationToken);
 
             return result.Match(Results.Ok, CustomResults.Problem);
         })

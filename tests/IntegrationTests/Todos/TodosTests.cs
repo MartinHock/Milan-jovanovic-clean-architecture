@@ -7,6 +7,68 @@ public sealed class TodosTests(IntegrationTestWebAppFactory factory) : BaseInteg
 {
     private sealed record TodoDto(Guid Id, Guid UserId, string Description, bool IsCompleted);
 
+
+    private sealed record PagedTodosDto(List<TodoDto> Items, int PageNumber, int PageSize, int TotalCount);
+
+    [Fact]
+    public async Task GetTodos_Should_ReturnBoundedPagesWithMetadata()
+    {
+        (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
+        Authenticate(tokens.AccessToken);
+
+        for (int i = 0; i < 3; i++)
+        {
+            HttpResponseMessage createResponse = await HttpClient.PostAsJsonAsync(
+                "todos",
+                new { userId, description = $"Paged todo {i}", labels = Array.Empty<string>(), priority = 1 },
+                TestContext.Current.CancellationToken);
+            createResponse.EnsureSuccessStatusCode();
+        }
+
+        HttpResponseMessage firstResponse = await HttpClient.GetAsync(
+            $"todos?userId={userId}&pageNumber=1&pageSize=2",
+            TestContext.Current.CancellationToken);
+        firstResponse.EnsureSuccessStatusCode();
+        PagedTodosDto? first = await firstResponse.Content.ReadFromJsonAsync<PagedTodosDto>(
+            TestContext.Current.CancellationToken);
+
+        first.ShouldNotBeNull();
+        first.PageNumber.ShouldBe(1);
+        first.PageSize.ShouldBe(2);
+        first.TotalCount.ShouldBe(3);
+        first.Items.Count.ShouldBe(2);
+        first.Items.ShouldAllBe(todo => todo.UserId == userId);
+
+        HttpResponseMessage secondResponse = await HttpClient.GetAsync(
+            $"todos?userId={userId}&pageNumber=2&pageSize=2",
+            TestContext.Current.CancellationToken);
+        secondResponse.EnsureSuccessStatusCode();
+        PagedTodosDto? second = await secondResponse.Content.ReadFromJsonAsync<PagedTodosDto>(
+            TestContext.Current.CancellationToken);
+
+        second.ShouldNotBeNull();
+        second.TotalCount.ShouldBe(3);
+        second.Items.Count.ShouldBe(1);
+        second.Items[0].Id.ShouldNotBeOneOf(first.Items.Select(todo => todo.Id).ToArray());
+    }
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(1, 0)]
+    [InlineData(1, 101)]
+    [InlineData(2147483647, 100)]
+    public async Task GetTodos_Should_RejectInvalidPagination(int pageNumber, int pageSize)
+    {
+        (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
+        Authenticate(tokens.AccessToken);
+
+        HttpResponseMessage response = await HttpClient.GetAsync(
+            $"todos?userId={userId}&pageNumber={pageNumber}&pageSize={pageSize}",
+            TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task GetTodo_Should_ReturnUnauthorized_WhenTokenIsMissing()
     {
