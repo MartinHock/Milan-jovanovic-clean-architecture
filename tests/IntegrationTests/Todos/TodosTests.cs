@@ -53,6 +53,36 @@ public sealed class TodosTests(IntegrationTestWebAppFactory factory) : BaseInteg
     }
 
     [Theory]
+    [InlineData("asc", "Match A")]
+    [InlineData("desc", "Match Z")]
+    public async Task GetTodos_Should_FilterAndSortBeforePaging(string sortOrder, string expected)
+    {
+        (Guid userId, AccessTokens tokens) = await RegisterAndLoginAsync();
+        Authenticate(tokens.AccessToken);
+
+        foreach (string description in new[] { "Match Z", "Other", "Match A" })
+        {
+            using HttpResponseMessage created = await HttpClient.PostAsJsonAsync(
+                "todos",
+                new { userId, description, labels = Array.Empty<string>(), priority = 1 },
+                TestContext.Current.CancellationToken);
+            created.EnsureSuccessStatusCode();
+        }
+
+        using HttpResponseMessage response = await HttpClient.GetAsync(
+            $"todos?userId={userId}&search=Match&sortColumn=description&sortOrder={sortOrder}&page=1&pageSize=1",
+            TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        PagedTodosDto? result = await response.Content.ReadFromJsonAsync<PagedTodosDto>(
+            TestContext.Current.CancellationToken);
+
+        result.ShouldNotBeNull();
+        result.TotalCount.ShouldBe(2);
+        result.Items.Count.ShouldBe(1);
+        result.Items[0].Description.ShouldBe(expected);
+    }
+
+    [Theory]
     [InlineData(0, 10)]
     [InlineData(1, 0)]
     [InlineData(1, 101)]
