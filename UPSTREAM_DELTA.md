@@ -158,3 +158,30 @@ Update this file via ordinary reviewed PR when a new original ZIP is received or
 This baseline is a full file comparison plus thematic source review, not a completed independent architectural/security review or commit-by-commit provenance audit. PR descriptions are historical evidence of intent, not new validation. Unknown rationale is explicitly marked. Runtime behavior, dependency closure, full original import ancestry, current security status, required checks and actual artifacts were not validated in this docs-only task. No implementation authorized by this document. No merges without PO GO.
 
 Reuse before Build. Template first. RETIRE before Refactor. KISS.
+
+
+## 6. Documentation reconciliation — 2026-12-17
+
+**Authorship and ownership.** The original Clean Architecture template was created by **Milan Jovanović** and distributed via his [template page](https://milanjovanovic.tech/templates/clean-architecture). This independent GitHub repository is our adaptation, not Milan's official repository or a Git fork of a canonical template upstream. Our README now explicitly separates his original authorship from our changes and links back to this evidence register. Neither the ZIP nor secondary GitHub repositories establish a Git upstream history.
+
+**Status of this comparison.** Sections 1–5 preserve the original, dated 2026-12-13 comparison unchanged, including its ZIP digest, baseline commit, 65 differing paths and proposed decisions. They are a historical snapshot, **not** a fresh 2026-12-17 re-diff. The implementation and version details in the revised README reflect the documented main baseline; later updates require fresh verification.
+
+**Our established extensions (KEEP unless separately reviewed):**
+
+- Target framework and SDK: .NET 11; EF Core/Npgsql remain on the compatible 10.x provider line.
+- Native xUnit v3/Microsoft Testing Platform, Shouldly, TRX/Cobertura reporting, and integration/architecture tests.
+- Existing build/PR checks, NuGet audit, CodeQL, Dependabot grouping and observability E2E workflow.
+- Loopback-bound Grafana/OTLP ports and Grafana port 3300, avoiding broad host exposure.
+- Compatible dependency updates; no claim that all packages are on major 11.
+
+**Original-template differences requiring separate decisions (RECONCILE, not automatic imports):** built-in OpenAPI/Scalar versus current Swagger; Todo search/sort/pagination and response shape; login validation; idempotency semantics; security headers and CORS; no-op event handlers and outdated Cursor rules. Existing experimental PR #16 is research material, not approved for a blanket merge. RETIRE candidates remain proposals only.
+
+### Observability decision after 2026-12-13
+
+The separately authorized investigation of [issue #66](https://github.com/MartinHock/Milan-jovanovic-clean-architecture/issues/66) and diagnostic [PR #67](https://github.com/MartinHock/Milan-jovanovic-clean-architecture/pull/67) evaluated official LGTM candidates **0.42.0** and **0.43.0**. Recorded vulnerability counts improved only from **236 HIGH** to **235 HIGH**, with **0 CRITICAL** in each candidate. Both candidates remain **NO-GO** under the existing fail-closed security policy. A passing runtime E2E result for these candidates has not been established. These findings do **not** mean the current 0.29.1 image is vulnerability-free; do not merge the diagnostic PR or weaken security gates. The split-stack experiment and custom image rebuilds remain deferred pending an independently justified decision.
+
+### Documentation-only decision
+
+**KEEP:** original ZIP provenance, SHA-256, path inventory, historical PR references and the distinction between verified facts and proposed dispositions. **ADAPT:** README authorship, .NET 11 accuracy, actual test/CI setup, LGTM limitations and direct link to this delta. **REJECT:** new documentation files, automatic upstream imports, additional synchronization tooling, package/code/infrastructure changes or speculative security claims within this documentation task.
+
+Scope: `README.md` and `UPSTREAM_DELTA.md` only. No tests or container scans are implied by documentation changes. The PO must approve the PR before merge.
