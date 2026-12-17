@@ -24,13 +24,13 @@ dotnet run --project src/Web.Api
 To run the tests, with Docker running:
 
 ```bash
-dotnet test CleanArchitecture.slnx
+dotnet test --solution CleanArchitecture.slnx
 ```
 
 The test projects use native Microsoft Testing Platform; for CI-compatible reporting, follow the existing build workflow and its project-specific reporting arguments rather than assuming legacy VSTest flags.
 
 ## Attribution, changes and limitations
 
-This README describes **our current main**, not a feature list endorsed or maintained by Milan Jovanović. The verified original ZIP baseline, 65 differing paths, major technical extensions, security/API differences still under review, and historical PR references are documented in [UPSTREAM_DELTA.md](UPSTREAM_DELTA.md). Original-template pagination, login validation, CORS/security headers, idempotency, Scalar and logging-only registration notifications have been reconciled through PRs #86–#93. The final complete ZIP comparison remains pending.
+This README describes **our current main**, not a feature list endorsed or maintained by Milan Jovanović. The verified original ZIP and reconciliation decisions are documented in [UPSTREAM_DELTA.md](UPSTREAM_DELTA.md). All 189 original paths are present at checkpoint 5f90de5. Pagination, login validation, CORS/security headers, idempotency, Scalar and logging-only registration notifications have been reconciled. The current implementation also retains rate limiting, global exception handling and ProblemDetails.
 
 For Milan's own material, see [Pragmatic Clean Architecture](https://www.milanjovanovic.tech/pragmatic-clean-architecture).
