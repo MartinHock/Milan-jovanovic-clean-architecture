@@ -1,4 +1,6 @@
+using System.Linq.Expressions;
 using Application.Abstractions.Authentication;
+using Domain.Todos;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Domain.Users;
@@ -21,10 +23,28 @@ internal sealed class GetTodosQueryHandler(IApplicationDbContext context, IUserC
             .AsNoTracking()
             .Where(todoItem => todoItem.UserId == query.UserId);
 
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            string search = query.Search;
+            userTodos = userTodos.Where(todoItem => todoItem.Description.Contains(search));
+        }
+
+        Expression<Func<TodoItem, object>> sortProperty = query.SortColumn?.ToUpperInvariant() switch
+        {
+            "DESCRIPTION" => todoItem => todoItem.Description,
+            "DUEDATE" => todoItem => todoItem.DueDate!,
+            "PRIORITY" => todoItem => todoItem.Priority,
+            _ => todoItem => todoItem.CreatedAt
+        };
+
+        IOrderedQueryable<TodoItem> orderedTodos =
+            string.Equals(query.SortOrder, "desc", StringComparison.OrdinalIgnoreCase)
+                ? userTodos.OrderByDescending(sortProperty)
+                : userTodos.OrderBy(sortProperty);
+
         int totalCount = await userTodos.CountAsync(cancellationToken);
 
-        List<TodoResponse> todos = await userTodos
-            .OrderBy(todoItem => todoItem.CreatedAt)
+        List<TodoResponse> todos = await orderedTodos
             .ThenBy(todoItem => todoItem.Id)
             .Skip((query.PageNumber - 1) * query.PageSize)
             .Take(query.PageSize)
