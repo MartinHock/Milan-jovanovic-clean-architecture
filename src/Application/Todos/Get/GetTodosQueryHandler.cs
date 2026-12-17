@@ -3,6 +3,7 @@ using Application.Abstractions.Authentication;
 using Domain.Todos;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
+using Application.Abstractions.Pagination;
 using Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using SharedKernel;
@@ -42,12 +43,8 @@ internal sealed class GetTodosQueryHandler(IApplicationDbContext context, IUserC
                 ? userTodos.OrderByDescending(sortProperty)
                 : userTodos.OrderBy(sortProperty);
 
-        int totalCount = await userTodos.CountAsync(cancellationToken);
-
-        List<TodoResponse> todos = await orderedTodos
+        IQueryable<TodoResponse> responses = orderedTodos
             .ThenBy(todoItem => todoItem.Id)
-            .Skip((query.PageNumber - 1) * query.PageSize)
-            .Take(query.PageSize)
             .Select(todoItem => new TodoResponse
             {
                 Id = todoItem.Id,
@@ -58,9 +55,11 @@ internal sealed class GetTodosQueryHandler(IApplicationDbContext context, IUserC
                 IsCompleted = todoItem.IsCompleted,
                 CreatedAt = todoItem.CreatedAt,
                 CompletedAt = todoItem.CompletedAt
-            })
-            .ToListAsync(cancellationToken);
+            });
 
-        return new PagedTodosResponse(todos, query.PageNumber, query.PageSize, totalCount);
+        PagedList<TodoResponse> page = await PagedList<TodoResponse>.CreateAsync(
+            responses, query.PageNumber, query.PageSize, cancellationToken);
+
+        return new PagedTodosResponse(page.Items.ToList(), page.Page, page.PageSize, page.TotalCount);
     }
 }

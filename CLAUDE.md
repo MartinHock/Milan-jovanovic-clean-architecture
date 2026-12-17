@@ -17,7 +17,7 @@ Working conventions for this repo. Match them so generated code looks hand-writt
 - **Endpoints** implement `IEndpoint`; protect with `.RequireAuthorization()` / `.HasPermission("users:access")`; opt into dedupe with `.AddEndpointFilter<IdempotencyFilter>()` (honors an `Idempotency-Key` header).
 - **Validation** — FluentValidation `AbstractValidator<TCommand>`; runs in the validation decorator.
 - **Data** — inject `IApplicationDbContext`; entities use FK ids (shadow relationships), no navigations. Configurations in `Infrastructure/{Feature}/` are auto-applied.
-- **List queries** use the existing Todo pagination response (search, sort, bounded page size and total count).
+- **List queries** reuse `PagedList<T>.CreateAsync` and preserve the existing Todo pagination response contract (search, sort, bounded page size and total count).
 - **Caching** — HybridCache with per-feature cache-key helpers + invalidation.
 - **Observability** — Serilog + OpenTelemetry export over OTLP to the Grafana/Loki/Tempo stack (`docker compose up -d`; Grafana at http://localhost:3300).
 
