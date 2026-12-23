@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text.Json;
 
 namespace IntegrationTests;
@@ -16,7 +15,7 @@ public sealed class ScalarSmokeTests(IntegrationTestWebAppFactory factory) : Bas
         response.Content.Headers.ContentType?.MediaType.ShouldBe("text/html");
 
         string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        html.ShouldContain("scalar", Case.Insensitive);
+        html.ToLowerInvariant().ShouldContain("scalar");
     }
 
     [Fact]
