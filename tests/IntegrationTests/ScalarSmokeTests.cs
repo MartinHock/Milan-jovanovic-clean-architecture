@@ -15,7 +15,7 @@ public sealed class ScalarSmokeTests(IntegrationTestWebAppFactory factory) : Bas
         response.Content.Headers.ContentType?.MediaType.ShouldBe("text/html");
 
         string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        html.ToLowerInvariant().ShouldContain("scalar");
+        html.ToUpperInvariant().ShouldContain("SCALAR");
     }
 
     [Fact]
