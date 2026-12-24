@@ -1,0 +1,56 @@
+name: Observability candidate audit
+
+on:
+  push:
+    branches: [diagnostic/66-official-lgtm]
+
+permissions:
+  contents: read
+
+jobs:
+  lgtm-candidate:
+    name: LGTM candidate vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Resolve official Linux amd64 candidate
+        id: candidate
+        run: |
+          set -euo pipefail
+          mkdir -p candidate-evidence
+          docker pull --platform linux/amd64 grafana/otel-lgtm:0.43.0
+          docker image inspect grafana/otel-lgtm:0.43.0 --format '{{.Id}} {{.Os}}/{{.Architecture}} {{json .RepoDigests}}' | tee candidate-evidence/image.txt
+          digest=$(docker image inspect grafana/otel-lgtm:0.43.0 --format '{{index .RepoDigests 0}}')
+          test -n "$digest"
+          echo "image=$digest" >> "$GITHUB_OUTPUT"
+      - name: Scan official candidate without exemptions
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ steps.candidate.outputs.image }}
+          version: 'v0.70.0'
+          scanners: vuln
+          format: json
+          output: candidate-evidence/vulnerabilities.json
+          exit-code: '1'
+          severity: 'HIGH,CRITICAL'
+          vuln-type: 'os,library'
+          ignore-unfixed: false
+          cache: false
+          timeout: 15m
+      - name: Record scanner and database metadata
+        if: always()
+        env:
+          TRIVY_CACHE_DIR: ${{ github.workspace }}/.cache/trivy
+        run: |
+          set -euo pipefail
+          trivy --version | tee candidate-evidence/trivy-version.txt
+          cp "$TRIVY_CACHE_DIR/db/metadata.json" candidate-evidence/db-metadata.json
+          test -s candidate-evidence/vulnerabilities.json
+      - name: Upload diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lgtm-candidate-audit
+          path: candidate-evidence/
+          if-no-files-found: error
+          retention-days: 30
